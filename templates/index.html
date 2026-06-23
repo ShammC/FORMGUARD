@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POSEGUARD — AI Posture Coach</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-primary: #0a0a0a;
+  --bg-secondary: #111111;
+  --bg-card: #161616;
+  --bg-elevated: #1c1c1c;
+  --text-primary: #f0f0f0;
+  --text-secondary: #8a8a8a;
+  --text-muted: #555;
+  --accent: #c8ff00;
+  --accent-dim: #a0cc00;
+  --danger: #ff4444;
+  --warning: #ffaa00;
+  --success: #00e676;
+  --border: #2a2a2a;
+  --border-light: #333;
+  --glass: rgba(255,255,255,0.03);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+  --font-body: 'Outfit', sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Noise overlay ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+
+/* ─── NAVIGATION ─── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  padding: 20px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  backdrop-filter: blur(20px);
+  background: rgba(10,10,10,0.7);
+  border-bottom: 1px solid var(--border);
+  transition: transform 0.3s;
+}
+
+.logo {
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: 4px;
+  color: var(--accent);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-icon {
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-family: var(--font-mono);
+  color: var(--accent);
+}
+
+.nav-links {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  list-style: none;
+}
+
+.nav-links a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-primary); }
+
+.nav-cta {
+  background: var(--accent) !important;
+  color: var(--bg-primary) !important;
+  padding: 10px 24px;
+  border-radius: 100px;
+  font-weight: 700 !important;
+  font-size: 13px !important;
+  transition: transform 0.2s, box-shadow 0.2s !important;
+}
+.nav-cta:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 30px rgba(200,255,0,0.3);
+}
+
+/* ─── HERO ─── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 120px 60px 80px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(200,255,0,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(200,255,0,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, black 30%, transparent 70%);
+}
+
+.hero-glow {
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(200,255,0,0.08) 0%, transparent 70%);
+  top: 10%;
+  right: 10%;
+  pointer-events: none;
+  animation: pulseGlow 6s ease-in-out infinite;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.hero-tag {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  opacity: 0;
+  animation: fadeUp 0.8s ease forwards 0.2s;
+}
+
+.hero-tag::before {
+  content: '';
+  width: 40px;
+  height: 1px;
+  background: var(--accent);
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(60px, 10vw, 140px);
+  line-height: 0.95;
+  letter-spacing: -1px;
+  margin-bottom: 32px;
+  max-width: 900px;
+  opacity: 0;
+  animation: fadeUp 0.8s ease forwards 0.4s;
+}
+
+.hero-title .accent { color: var(--accent); }
+
+.hero-sub {
+  font-size: 18px;
+  color: var(--text-secondary);
+  max-width: 520px;
+  line-height: 1.7;
+  margin-bottom: 48px;
+  font-weight: 300;
+  opacity: 0;
+  animation: fadeUp 0.8s ease forwards 0.6s;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  opacity: 0;
+  animation: fadeUp 0.8s ease forwards 0.8s;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 36px;
+  background: var(--accent);
+  color: var(--bg-primary);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  border-radius: 100px;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  letter-spacing: 0.5px;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 40px rgba(200,255,0,0.25);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 36px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 15px;
+  text-decoration: none;
+  border-radius: 100px;
+  border: 1px solid var(--border-light);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.btn-secondary:hover {
+  border-color: var(--text-secondary);
+  background: var(--glass);
+}
+
+.hero-stats {
+  display: flex;
+  gap: 48px;
+  margin-top: 80px;
+  padding-top: 40px;
+  border-top: 1px solid var(--border);
+  opacity: 0;
+  animation: fadeUp 0.8s ease forwards 1s;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 42px;
+  color: var(--accent);
+  letter-spacing: 2px;
+}
+
+.stat-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── SECTIONS ─── */
+section {
+  padding: 100px 60px;
+}
+
+.section-tag {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 5vw, 64px);
+  letter-spacing: 2px;
+  margin-bottom: 20px;
+}
+
+.section-sub {
+  color: var(--text-secondary);
+  font-size: 16px;
+  max-width: 560px;
+  line-height: 1.7;
+  font-weight: 300;
+}
+
+/* ─── FEATURES ─── */
+#features {
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+  margin-top: 60px;
+}
+
+.feature-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 40px 32px;
+  transition: border-color 0.3s, transform 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.feature-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.feature-card:hover {
+  border-color: var(--border-light);
+  transform: translateY(-4px);
+}
+.feature-card:hover::before { opacity: 1; }
+
+.feature-icon {
+  width: 52px;
+  height: 52px;
+  background: rgba(200,255,0,0.08);
+  border: 1px solid rgba(200,255,0,0.15);
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  margin-bottom: 24px;
+}
+
+.feature-title {
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.feature-desc {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+  font-weight: 300;
+}
+
+/* ─── EXERCISES ─── */
+.exercises-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+  margin-top: 60px;
+}
+
+.exercise-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: transform 0.3s, border-color 0.3s;
+  cursor: pointer;
+}
+
+.exercise-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+}
+
+.exercise-visual {
+  height: 200px;
+  background: var(--bg-elevated);
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.exercise-visual svg {
+  width: 120px;
+  height: 160px;
+  opacity: 0.7;
+}
+
+.exercise-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 5px 14px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.badge-active {
+  background: rgba(200,255,0,0.15);
+  color: var(--accent);
+  border: 1px solid rgba(200,255,0,0.3);
+}
+
+.badge-soon {
+  background: rgba(255,255,255,0.05);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+
+.exercise-info { padding: 24px; }
+.exercise-name {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.exercise-meta {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ─── HOW IT WORKS ─── */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 32px;
+  margin-top: 60px;
+  counter-reset: step;
+}
+
+.step {
+  position: relative;
+  padding: 32px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  counter-increment: step;
+}
+
+.step::before {
+  content: counter(step, decimal-leading-zero);
+  font-family: var(--font-display);
+  font-size: 48px;
+  color: rgba(200,255,0,0.12);
+  display: block;
+  margin-bottom: 16px;
+  line-height: 1;
+}
+
+.step-title {
+  font-weight: 600;
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+
+.step-desc {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* ─── LIVE STUDIO (workout page) ─── */
+#studio {
+  display: none;
+  min-height: 100vh;
+  padding-top: 100px;
+}
+
+#studio.active { display: block; }
+#landing.hidden { display: none; }
+
+.studio-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.studio-title {
+  font-family: var(--font-display);
+  font-size: 36px;
+  letter-spacing: 3px;
+}
+
+.studio-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.exercise-selector {
+  padding: 10px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%238a8a8a' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  padding-right: 44px;
+}
+
+.btn-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+  font-size: 18px;
+}
+.btn-icon:hover { border-color: var(--accent); color: var(--accent); }
+
+.btn-reset {
+  padding: 10px 24px;
+  background: rgba(255,68,68,0.1);
+  border: 1px solid rgba(255,68,68,0.2);
+  border-radius: var(--radius-sm);
+  color: var(--danger);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.btn-reset:hover { background: rgba(255,68,68,0.2); }
+
+/* Camera feeds */
+.camera-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.camera-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.camera-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.camera-label {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--success);
+  border-radius: 50%;
+  animation: blink 1.5s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.camera-feed {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: block;
+  background: #000;
+  object-fit: cover;
+}
+
+.camera-error {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.camera-error-icon {
+  font-size: 36px;
+  opacity: 0.3;
+}
+
+/* Stats panel */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  text-align: center;
+}
+
+.stat-card-value {
+  font-family: var(--font-display);
+  font-size: 48px;
+  color: var(--accent);
+  letter-spacing: 2px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.stat-card-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+/* Posture tips */
+.tips-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px;
+}
+
+.tips-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 2px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tip-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.tip-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.tip-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: rgba(200,255,0,0.1);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.tip-text {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.tip-text strong {
+  color: var(--text-primary);
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* ─── FOOTER ─── */
+footer {
+  padding: 48px 60px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.footer-text {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.footer-links {
+  display: flex;
+  gap: 24px;
+}
+
+.footer-links a {
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.footer-links a:hover { color: var(--text-primary); }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 900px) {
+  nav { padding: 16px 24px; }
+  .hero, section { padding-left: 24px; padding-right: 24px; }
+  .hero-stats { gap: 32px; flex-wrap: wrap; }
+  .camera-grid { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .tip-list { grid-template-columns: 1fr; }
+  .nav-links { gap: 16px; }
+  footer { padding: 32px 24px; }
+}
+
+@media (max-width: 600px) {
+  .nav-links .desktop-only { display: none; }
+  .hero-title { font-size: 48px; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ─── NAV ─── -->
+<nav>
+  <a href="#" class="logo" onclick="showLanding()">
+    <div class="logo-icon">FG</div>
+    FORMGUARD
+  </a>
+  <ul class="nav-links">
+    <li class="desktop-only"><a href="#features" onclick="showLanding()">Features</a></li>
+    <li class="desktop-only"><a href="#exercises" onclick="showLanding()">Exercises</a></li>
+    <li class="desktop-only"><a href="#how" onclick="showLanding()">How It Works</a></li>
+    <li><a href="#" class="nav-cta" onclick="showStudio()">Launch Studio →</a></li>
+  </ul>
+</nav>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- LANDING PAGE -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="landing">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-grid-bg"></div>
+    <div class="hero-glow"></div>
+
+    <div class="hero-tag">AI-Powered Posture Analysis</div>
+
+    <h1 class="hero-title">
+      YOUR FORM,<br><span class="accent">PERFECTED.</span>
+    </h1>
+
+    <p class="hero-sub">
+      Real-time AI posture detection for squats, deadlifts, and more.
+      Two-camera analysis catches what your mirror can't — so every rep counts.
+    </p>
+
+    <div class="hero-actions">
+      <a href="#" class="btn-primary" onclick="showStudio()">
+        ▶ Start Training
+      </a>
+      <a href="#how" class="btn-secondary">
+        How It Works
+      </a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat-item">
+        <div class="stat-value">33</div>
+        <div class="stat-label">Body Points Tracked</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">2</div>
+        <div class="stat-label">Camera Angles</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">&lt;50ms</div>
+        <div class="stat-label">Detection Latency</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">∞</div>
+        <div class="stat-label">Reps You Can Track</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features">
+    <div class="section-tag">─ Core Capabilities</div>
+    <h2 class="section-title">BUILT FOR SERIOUS LIFTERS</h2>
+    <p class="section-sub">Every feature designed around preventing injury and maximizing form — powered by MediaPipe pose estimation and real-time computer vision.</p>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">📐</div>
+        <h3 class="feature-title">Joint Angle Analysis</h3>
+        <p class="feature-desc">Calculates precise angles at hips, knees, shoulders, and elbows in real time. Compares against safe ranges for each exercise phase.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">👁️</div>
+        <h3 class="feature-title">Dual Camera System</h3>
+        <p class="feature-desc">Front view catches shoulder balance and lateral symmetry. Side view tracks depth, hip hinge, and knee tracking through the full range of motion.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔄</div>
+        <h3 class="feature-title">Auto Rep Counter</h3>
+        <p class="feature-desc">Phase-based detection automatically counts repetitions using hip angle thresholds. Tracks top and bottom positions of each movement.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔥</div>
+        <h3 class="feature-title">Calorie Estimation</h3>
+        <p class="feature-desc">Approximates energy expenditure per rep based on exercise type. Accumulates across your entire session for a quick caloric overview.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3 class="feature-title">Real-Time Feedback</h3>
+        <p class="feature-desc">Instant on-screen alerts for form issues: uneven shoulders, knee tracking, alignment drift. Corrective cues appear as you lift.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🦴</div>
+        <h3 class="feature-title">Skeleton Overlay</h3>
+        <p class="feature-desc">Renders a color-coded skeletal model over your body. Shoulders, hips, knees, and joints are highlighted with distinct markers for clarity.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Exercises -->
+  <section id="exercises">
+    <div class="section-tag">─ Supported Exercises</div>
+    <h2 class="section-title">EXERCISE LIBRARY</h2>
+    <p class="section-sub">Starting with the fundamentals — squats and deadlifts — with more exercises on the roadmap.</p>
+
+    <div class="exercises-grid">
+      <div class="exercise-card" onclick="showStudio('squat')">
+        <div class="exercise-visual">
+          <svg viewBox="0 0 100 160" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round">
+            <!-- Squat stick figure -->
+            <circle cx="50" cy="20" r="10" />
+            <line x1="50" y1="30" x2="50" y2="70" />
+            <line x1="50" y1="45" x2="30" y2="60" />
+            <line x1="50" y1="45" x2="70" y2="60" />
+            <line x1="50" y1="70" x2="35" y2="100" />
+            <line x1="50" y1="70" x2="65" y2="100" />
+            <line x1="35" y1="100" x2="30" y2="130" />
+            <line x1="65" y1="100" x2="70" y2="130" />
+          </svg>
+          <div class="exercise-badge badge-active">Active</div>
+        </div>
+        <div class="exercise-info">
+          <h3 class="exercise-name">Squat</h3>
+          <p class="exercise-meta">Tracks hip angle, knee alignment, shoulder balance, and depth through full range of motion.</p>
+        </div>
+      </div>
+
+      <div class="exercise-card" onclick="showStudio('deadlift')">
+        <div class="exercise-visual">
+          <svg viewBox="0 0 100 160" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round">
+            <!-- Deadlift stick figure -->
+            <circle cx="55" cy="25" r="10" />
+            <line x1="55" y1="35" x2="50" y2="75" />
+            <line x1="55" y1="50" x2="35" y2="70" />
+            <line x1="55" y1="50" x2="40" y2="85" />
+            <line x1="50" y1="75" x2="40" y2="110" />
+            <line x1="50" y1="75" x2="62" y2="108" />
+            <line x1="40" y1="110" x2="35" y2="140" />
+            <line x1="62" y1="108" x2="65" y2="140" />
+          </svg>
+          <div class="exercise-badge badge-active">Active</div>
+        </div>
+        <div class="exercise-info">
+          <h3 class="exercise-name">Deadlift</h3>
+          <p class="exercise-meta">Monitors hip hinge, back angle, bar path, and lockout position for safe heavy pulls.</p>
+        </div>
+      </div>
+
+      <div class="exercise-card" style="opacity: 0.5; pointer-events: none;">
+        <div class="exercise-visual">
+          <svg viewBox="0 0 100 160" fill="none" stroke="var(--text-muted)" stroke-width="2.5" stroke-linecap="round">
+            <circle cx="50" cy="20" r="10" />
+            <line x1="50" y1="30" x2="50" y2="70" />
+            <line x1="50" y1="40" x2="30" y2="25" />
+            <line x1="50" y1="40" x2="70" y2="25" />
+            <line x1="50" y1="70" x2="40" y2="110" />
+            <line x1="50" y1="70" x2="60" y2="110" />
+            <line x1="40" y1="110" x2="38" y2="145" />
+            <line x1="60" y1="110" x2="62" y2="145" />
+          </svg>
+          <div class="exercise-badge badge-soon">Coming Soon</div>
+        </div>
+        <div class="exercise-info">
+          <h3 class="exercise-name">Overhead Press</h3>
+          <p class="exercise-meta">Shoulder mobility, bar path, and core stability analysis.</p>
+        </div>
+      </div>
+
+      <div class="exercise-card" style="opacity: 0.5; pointer-events: none;">
+        <div class="exercise-visual">
+          <svg viewBox="0 0 100 160" fill="none" stroke="var(--text-muted)" stroke-width="2.5" stroke-linecap="round">
+            <circle cx="50" cy="30" r="10" />
+            <line x1="50" y1="40" x2="50" y2="80" />
+            <line x1="50" y1="55" x2="25" y2="70" />
+            <line x1="50" y1="55" x2="75" y2="70" />
+            <line x1="50" y1="80" x2="35" y2="115" />
+            <line x1="50" y1="80" x2="65" y2="115" />
+            <line x1="35" y1="115" x2="30" y2="145" />
+            <line x1="65" y1="115" x2="70" y2="145" />
+          </svg>
+          <div class="exercise-badge badge-soon">Coming Soon</div>
+        </div>
+        <div class="exercise-info">
+          <h3 class="exercise-name">Bench Press</h3>
+          <p class="exercise-meta">Elbow tuck, bar path, arch position, and wrist alignment.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section id="how" style="background: var(--bg-secondary); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+    <div class="section-tag">─ Setup</div>
+    <h2 class="section-title">HOW IT WORKS</h2>
+    <p class="section-sub">Simple setup, instant feedback. All you need is a computer and one or two webcams.</p>
+
+    <div class="steps">
+      <div class="step">
+        <h3 class="step-title">Position Cameras</h3>
+        <p class="step-desc">Place one webcam facing you (front view) and one to your side. The system handles calibration automatically.</p>
+      </div>
+      <div class="step">
+        <h3 class="step-title">Select Exercise</h3>
+        <p class="step-desc">Choose your exercise from the library. The system loads the correct angle thresholds and form rules for that movement.</p>
+      </div>
+      <div class="step">
+        <h3 class="step-title">Start Lifting</h3>
+        <p class="step-desc">Begin your set. MediaPipe tracks 33 body landmarks in real-time and overlays your skeleton on the feed.</p>
+      </div>
+      <div class="step">
+        <h3 class="step-title">Get Feedback</h3>
+        <p class="step-desc">See instant corrections on screen: shoulder balance, depth checks, knee tracking, and rep counts — all live.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section style="text-align: center; padding: 120px 60px;">
+    <h2 class="section-title" style="max-width: 600px; margin: 0 auto 20px;">READY TO FIX YOUR FORM?</h2>
+    <p class="section-sub" style="margin: 0 auto 40px; text-align: center;">Launch the studio, position your cameras, and let AI watch your back — literally.</p>
+    <a href="#" class="btn-primary" onclick="showStudio()" style="font-size: 18px; padding: 20px 48px;">
+      ▶ Open Training Studio
+    </a>
+  </section>
+
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- STUDIO (Workout Page) -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="studio">
+  <section>
+    <div class="studio-header">
+      <h1 class="studio-title">🟢 LIVE STUDIO</h1>
+      <div class="studio-controls">
+        <select class="exercise-selector" id="exerciseSelect">
+          <option value="squat">Squat</option>
+          <option value="deadlift">Deadlift</option>
+        </select>
+        <button class="btn-reset" onclick="resetCounters()">↺ Reset</button>
+        <button class="btn-icon" onclick="showLanding()" title="Back to Home">✕</button>
+      </div>
+    </div>
+
+    <!-- Camera Feeds -->
+    <div class="camera-grid">
+      <div class="camera-panel">
+        <div class="camera-header">
+          <span class="camera-label"><span class="live-dot"></span> Front Camera</span>
+          <span style="font-size:12px; color:var(--text-muted); font-family: var(--font-mono);">CAM 0</span>
+        </div>
+        <img class="camera-feed" id="frontFeed" src="/front" alt="Front camera feed"
+             onerror="this.style.display='none'; document.getElementById('frontError').style.display='flex';" />
+        <div class="camera-error" id="frontError" style="display:none;">
+          <div class="camera-error-icon">📷</div>
+          <span>Front camera not available</span>
+          <span style="font-size:12px; color:var(--text-muted);">Connect a webcam to camera index 0</span>
+        </div>
+      </div>
+
+      <div class="camera-panel">
+        <div class="camera-header">
+          <span class="camera-label"><span class="live-dot"></span> Side Camera</span>
+          <span style="font-size:12px; color:var(--text-muted); font-family: var(--font-mono);">CAM 1</span>
+        </div>
+        <img class="camera-feed" id="sideFeed" src="/side" alt="Side camera feed"
+             onerror="this.style.display='none'; document.getElementById('sideError').style.display='flex';" />
+        <div class="camera-error" id="sideError" style="display:none;">
+          <div class="camera-error-icon">📷</div>
+          <span>Side camera not available</span>
+          <span style="font-size:12px; color:var(--text-muted);">Connect a webcam to camera index 1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-card-value" id="repCount">0</div>
+        <div class="stat-card-label">Reps</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-value" id="kcalCount">0.0</div>
+        <div class="stat-card-label">Calories</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-value" id="timerDisplay">00:00</div>
+        <div class="stat-card-label">Duration</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-value" id="exerciseLabel">SQT</div>
+        <div class="stat-card-label">Exercise</div>
+      </div>
+    </div>
+
+    <!-- Form Tips -->
+    <div class="tips-panel" id="tipsPanel">
+      <!-- Tips loaded by JS based on exercise -->
+    </div>
+
+  </section>
+</div>
+
+<!-- ─── FOOTER ─── -->
+<footer>
+  <span class="footer-text">© 2026 POSEGUARD — AI Posture Coach</span>
+  <div class="footer-links">
+    <a href="#">DBS Research Project</a>
+    <a href="#">MediaPipe</a>
+    <a href="#">Flask</a>
+  </div>
+</footer>
+
+<script>
+// ─── Navigation ───
+function showStudio(exercise) {
+  document.getElementById('landing').classList.add('hidden');
+  document.getElementById('studio').classList.add('active');
+  window.scrollTo(0, 0);
+
+  if (exercise) {
+    document.getElementById('exerciseSelect').value = exercise;
+  }
+  updateExerciseUI();
+  startTimer();
+}
+
+function showLanding() {
+  document.getElementById('landing').classList.remove('hidden');
+  document.getElementById('studio').classList.remove('active');
+  window.scrollTo(0, 0);
+  stopTimer();
+}
+
+// ─── Timer ───
+let timerInterval = null;
+let timerSeconds = 0;
+
+function startTimer() {
+  timerSeconds = 0;
+  updateTimerDisplay();
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timerSeconds++;
+    updateTimerDisplay();
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+}
+
+function updateTimerDisplay() {
+  const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+  const s = String(timerSeconds % 60).padStart(2, '0');
+  document.getElementById('timerDisplay').textContent = m + ':' + s;
+}
+
+// ─── Reset ───
+async function resetCounters() {
+  try {
+    await fetch('/reset');
+    document.getElementById('repCount').textContent = '0';
+    document.getElementById('kcalCount').textContent = '0.0';
+    timerSeconds = 0;
+    updateTimerDisplay();
+  } catch(e) {
+    console.warn('Reset failed', e);
+  }
+}
+
+// ─── Exercise tips ───
+const tips = {
+  squat: {
+    title: 'SQUAT FORM GUIDE',
+    items: [
+      { icon: '🦵', title: 'Depth Check', desc: 'Hip crease should drop below knee level. The system tracks hip angle through the full range.' },
+      { icon: '🧍', title: 'Shoulder Balance', desc: 'Front camera watches for uneven shoulders — a common sign of compensating for weakness.' },
+      { icon: '🦶', title: 'Knee Tracking', desc: 'Knees should track over toes, not caving inward. Side camera monitors alignment.' },
+      { icon: '🔄', title: 'Rep Phases', desc: 'System detects top position (standing) and bottom position (full squat) to count clean reps.' }
+    ]
+  },
+  deadlift: {
+    title: 'DEADLIFT FORM GUIDE',
+    items: [
+      { icon: '🔻', title: 'Hip Hinge', desc: 'Push hips back, not down. The side camera tracks your hip angle to ensure proper hinge pattern.' },
+      { icon: '🦴', title: 'Back Position', desc: 'Keep a neutral spine throughout. Excessive rounding under load risks disc injury.' },
+      { icon: '📏', title: 'Bar Path', desc: 'Bar should travel in a straight vertical line, staying close to your shins and thighs.' },
+      { icon: '🔒', title: 'Lockout', desc: 'Full hip extension at the top. Squeeze glutes and stand tall — don\'t hyperextend the back.' }
+    ]
+  }
+};
+
+function updateExerciseUI() {
+  const exercise = document.getElementById('exerciseSelect').value;
+  const labels = { squat: 'SQT', deadlift: 'DLF' };
+  document.getElementById('exerciseLabel').textContent = labels[exercise] || 'SQT';
+
+  const t = tips[exercise] || tips.squat;
+  const panel = document.getElementById('tipsPanel');
+  panel.innerHTML = `
+    <h3 class="tips-title">💡 ${t.title}</h3>
+    <div class="tip-list">
+      ${t.items.map(item => `
+        <div class="tip-item">
+          <div class="tip-icon">${item.icon}</div>
+          <div class="tip-text">
+            <strong>${item.title}</strong>
+            ${item.desc}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+document.getElementById('exerciseSelect').addEventListener('change', updateExerciseUI);
+
+// ─── Poll stats from server ───
+async function pollStats() {
+  // The stats are rendered on the video frames by the backend.
+  // For the stat cards, we could add an API endpoint later.
+  // For now the video overlay is the primary feedback.
+}
+
+// Initialize
+updateExerciseUI();
+</script>
+
+</body>
+</html>

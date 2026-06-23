@@ -1,0 +1,9 @@
+.venv/ 
+venv/ 
+__pycache__/ 
+*.pyc 
+.idea/ 
+.vscode/ 
+dataset_videos/ 
+*.csv 
+Thumbs.db 
